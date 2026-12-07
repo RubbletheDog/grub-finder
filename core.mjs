@@ -170,3 +170,73 @@ export function candidate(r, features) {
   );
   if (matches.length === 1) return matches[0].properties.name;
 }
+
+// Normalize only the search origin. Restaurant suite numbers must stay intact.
+export function parseOrigin(raw) {
+  const line = raw
+    .trim()
+    .replace(/[.,\s]+$/g, "")
+    .replace(/(?:,?\s+)(?:USA|United States(?: of America)?)$/i, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*,\s*/g, ", ")
+    .replace(/[, ]+$/, "");
+  const zip = line.match(/(?:^|[ ,])(\d{5})(?:-\d{4})?$/)?.[1];
+  let base = (zip ? line.replace(/\d{5}(?:-\d{4})?$/, "") : line)
+    .replace(/[, ]+$/, "")
+    .replace(/(?:^|[ ,]+)(?:ca|california)\.?$/i, "")
+    .replace(
+      /(?:^|[ ,]+)(?:(?:apartment|apt|unit|suite|ste)(?:\.\s*|\s+|(?=[#0-9]))#?\s*|#\s*)[a-z0-9-]+(?=[ ,]|$)/gi,
+      "",
+    )
+    .replace(/[, ]+$/, "")
+    .trim();
+  if (!base && zip) return { zip, queries: [] };
+  if (!/^\d+\S*\s+\S+/.test(base)) return { queries: [], invalid: true, zip };
+  const number = base.split(/\s/)[0];
+  const queries = [base + ", California" + (zip ? " " + zip : "")];
+  const city = base.replace(/(?:,\s*|\s+)encino$/i, ", Los Angeles");
+  if (city !== base || zip) queries.push(city + ", California");
+  return { number, zip, queries };
+}
+export function matchOrigins(input, features) {
+  const choices = new Map();
+  for (const { properties: p, geometry: g } of features) {
+    if (
+      !p ||
+      p.countrycode !== "US" ||
+      p.state !== "California" ||
+      !p.street ||
+      norm(p.housenumber) !== norm(input.number) ||
+      !g?.coordinates
+    )
+      continue;
+    const [x, y] = g.coordinates;
+    if (!(x >= -125 && x <= -114 && y >= 32 && y <= 43)) continue;
+    if (
+      input.zip &&
+      p.postcode &&
+      String(p.postcode).split("-")[0] !== input.zip
+    )
+      continue;
+    const street = norm(p.street).replace(/^(?:n|s|e|w) /, "");
+    const query = norm(input.queries[0])
+      .replace(/,/g, "")
+      .split(/ +/)
+      .slice(1)
+      .join(" ")
+      .replace(/^(?:n|s|e|w) /, "");
+    if (!(query + " ").startsWith(street + " ")) continue;
+    const city = p.city || p.locality || p.district;
+    if (!city && !p.postcode) continue;
+    const label = [
+      p.housenumber + " " + p.street,
+      city,
+      "CA " + (p.postcode || ""),
+    ]
+      .filter(Boolean)
+      .join(", ")
+      .trim();
+    if (!choices.has(label)) choices.set(label, g.coordinates);
+  }
+  return choices;
+}

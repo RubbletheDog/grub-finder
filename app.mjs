@@ -1,4 +1,12 @@
-import { address, candidate, fold, layer, nearby, norm } from "./core.mjs";
+import {
+  address,
+  candidate,
+  fold,
+  layer,
+  nearby,
+  parseOrigin,
+  matchOrigins,
+} from "./core.mjs";
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => {
   const n = document.createElement(tag);
@@ -40,55 +48,51 @@ const photon = (q, n) =>
       new URLSearchParams({ q, limit: n, lang: "en" }),
   );
 const valid = ([x, y]) => x >= -125 && x <= -114 && y >= 32 && y <= 43;
-async function manual() {
-  const q = $("place").value.trim();
-  if (/^\d{5}$/.test(q)) {
-    const z = await get("https://api.zippopotam.us/us/" + q).catch(() =>
-      fail("Couldn’t look up this ZIP. Check the code or try an address."),
-    );
-    const p = z.places?.find((p) => p["state abbreviation"] === "CA");
-    if (!p || z["post code"] !== q) fail("Enter a California ZIP code.");
-    return {
-      xy: [+p.longitude, +p.latitude],
-      label: q + " · approximate ZIP center",
-    };
-  }
-  if (!/^\d+\S*\s+\S+/.test(q))
-    fail("Enter a street number, street and city, or a five-digit ZIP code.");
-  const data = await photon(
-    q.replace(/,?\s+(CA|California)$/i, "") + ", California",
-    5,
-  ).catch(() =>
-    fail("Address lookup unavailable. Try a ZIP code or your location."),
+async function zipCenter(q) {
+  const z = await get("https://api.zippopotam.us/us/" + q).catch(() =>
+    fail("Couldn’t look up this ZIP. Check the code or try an address."),
   );
-  const choices = new Map();
-  for (const { properties: p, geometry: g } of data.features || []) {
-    if (
-      p.countrycode !== "US" ||
-      p.state !== "California" ||
-      !p.street ||
-      !p.city ||
-      norm(p.housenumber) !== norm(q.split(/\s/)[0]) ||
-      !valid(g.coordinates)
-    )
-      continue;
-    const label =
-      p.housenumber +
-      " " +
-      p.street +
-      ", " +
-      p.city +
-      ", CA " +
-      (p.postcode || "");
-    if (!choices.has(label)) choices.set(label, g.coordinates);
+  const p = z.places?.find((p) => p["state abbreviation"] === "CA");
+  if (!p || z["post code"] !== q) fail("Enter a California ZIP code.");
+  return {
+    xy: [+p.longitude, +p.latitude],
+    label: q + " · approximate ZIP center",
+  };
+}
+async function manual() {
+  const input = parseOrigin($("place").value);
+  if (input.invalid)
+    fail("Enter a street number, street and city, or a five-digit ZIP code.");
+  if (!input.queries.length) return zipCenter(input.zip);
+  let choices = new Map(),
+    unavailable = false;
+  for (const q of input.queries) {
+    try {
+      const data = await photon(q, 10);
+      if (!Array.isArray(data.features)) throw Error();
+      choices = matchOrigins(input, data.features);
+      if (choices.size) break;
+    } catch {
+      unavailable = true;
+      break;
+    }
   }
-  if (!choices.size)
-    fail("No exact house number found. Include the city or try a ZIP code.");
-  say("Select your starting address.");
-  for (const [label, xy] of choices) {
-    const btn = el("button", label);
-    btn.onclick = () => run(() => ({ label, xy }));
+  if (!choices.size) {
+    const reason = unavailable
+      ? "Address lookup is unavailable."
+      : "The map couldn’t pinpoint this building.";
+    if (!input.zip) fail(reason + " Try a ZIP code or use your location.");
+    say(reason + " You can search from the approximate ZIP center instead.");
+    const btn = el("button", "Search near the center of " + input.zip);
+    btn.onclick = () => run(() => zipCenter(input.zip));
     $("choices").append(btn);
+  } else {
+    say("Confirm your starting address before searching.");
+    for (const [label, xy] of choices) {
+      const btn = el("button", label);
+      btn.onclick = () => run(() => ({ label, xy }));
+      $("choices").append(btn);
+    }
   }
   $("choices").firstChild.focus();
 }

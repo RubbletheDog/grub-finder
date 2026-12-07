@@ -83,3 +83,46 @@ assert.equal(
   0,
 );
 console.log("Reconciliation, filtering, pagination and failure tests passed.");
+import { parseOrigin, matchOrigins } from "../core.mjs";
+const entry = parseOrigin("123 Example Ave, Encino, CA 91316.");
+assert.deepEqual(entry.queries, [
+  "123 Example Ave, Encino, California 91316",
+  "123 Example Ave, Los Angeles, California",
+]);
+assert.deepEqual(
+  parseOrigin("123 Example Ave Apt. 4B, Encino, CA 91316-0001"),
+  entry,
+);
+assert.deepEqual(
+  parseOrigin("123 Example Ave, #5, Encino, California 91316"),
+  entry,
+);
+assert.deepEqual(parseOrigin("91316-0001."), { zip: "91316", queries: [] });
+const building = {
+  properties: {
+    countrycode: "US",
+    state: "California",
+    street: "Example Ave",
+    housenumber: "123",
+    postcode: "91316",
+    district: "Encino",
+  },
+  geometry: { coordinates: origin },
+};
+assert.equal(matchOrigins(entry, [building]).size, 1);
+for (const change of [
+  { housenumber: "124" },
+  { postcode: "91317" },
+  { state: "Nevada" },
+])
+  assert.equal(
+    matchOrigins(entry, [
+      { ...building, properties: { ...building.properties, ...change } },
+    ]).size,
+    0,
+  );
+console.log("Address tests passed.");
+assert.equal(
+  parseOrigin("123 Stevens St, Fresno, CA").queries[0],
+  "123 Stevens St, Fresno, California",
+);

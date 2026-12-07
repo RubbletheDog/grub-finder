@@ -1,4 +1,4 @@
-const cache = "grub-001-v1",
+const cache = "grub-001-v2",
   shell = [
     "./",
     "index.html",
@@ -15,7 +15,22 @@ const cache = "grub-001-v1",
     "pwa/icon-maskable-512.png",
   ];
 self.addEventListener("install", (e) =>
-  e.waitUntil(caches.open(cache).then((c) => c.addAll(shell))),
+  e.waitUntil(
+    caches
+      .open(cache)
+      .then((c) =>
+        c
+          .addAll(
+            shell.map(
+              (path) =>
+                new Request(new URL(path, self.registration.scope), {
+                  cache: "reload",
+                }),
+            ),
+          )
+          .then(() => self.skipWaiting()),
+      ),
+  ),
 );
 self.addEventListener("activate", (e) =>
   e.waitUntil(
