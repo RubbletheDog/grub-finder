@@ -1,6 +1,10 @@
 # Grub Finder 001 · Validation
 
-Checked December 6, 2026 (Los Angeles). Local build. Public deployment and device sign-off pending.
+Checked December 6, 2026 (Los Angeles). Local build. Physical device checks remain pending.
+
+## Public deployment · December 7, 2026
+
+[GitHub Pages deployment](https://github.com/RubbletheDog/grub-finder/actions/runs/47792912009) succeeded with HTTPS enforced. The [public site](https://rubblethedog.github.io/grub-finder/) returned 33 listings within 2 miles of ZIP 91402. Filtering for `mcdonalds` returned six. Walking, transit and driving links for 9107 Van Nuys Blvd contained the correct destination and modes.
 
 ## Evidence and source choice
 
