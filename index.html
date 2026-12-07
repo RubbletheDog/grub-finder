@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Grub Finder · Bulldog Labs</title>
+    <meta name="theme-color" content="#58101C" />
+    <link rel="icon" href="favicons/favicon.ico" />
+    <link rel="apple-touch-icon" href="favicons/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <img
+          src="navbar-lockup-transparent.png"
+          width="205"
+          alt="Bulldog Labs"
+        /><button id="share">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3" /></svg
+          >Share
+        </button>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div class="eyebrow">California &nbsp; / &nbsp; Release 001</div>
+        <h1>Grub Finder</h1>
+        <p>
+          Find nearby restaurants that accept CalFresh EBT through the
+          Restaurant Meals Program.
+        </p>
+      </div>
+      <noscript
+        >Enable JavaScript for live searches or use the California locator
+        below.</noscript
+      >
+      <form id="search">
+        <div class="fields">
+          <label
+            >Address or ZIP code<input
+              id="place"
+              required
+              autocomplete="off"
+              placeholder="Street and city, or ZIP"
+              maxlength="160"
+          /></label>
+          <label
+            >Radius<select id="radius">
+              <option value="0.5">½ mile</option>
+              <option value="1">1 mile</option>
+              <option value="2" selected>2 miles</option>
+              <option value="5">5 miles</option>
+              <option value="10">10 miles</option>
+              <option value="25">25 miles</option>
+            </select></label
+          >
+        </div>
+        <button class="primary">
+          <svg viewBox="0 0 24 24">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" /></svg
+          >Find restaurants
+        </button>
+        <button type="button" id="gps">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8" />
+            <circle cx="12" cy="12" r="2" />
+            <path d="M12 0v4m0 16v4M0 12h4m16 0h4" /></svg
+          >Use my location
+        </button>
+      </form>
+      <div role="status" id="status"></div>
+      <div id="choices"></div>
+      <section hidden id="results" aria-label="Nearby restaurants">
+        <h2 id="origin"></h2>
+        <p id="source"></p>
+        <label
+          >Filter by restaurant name<input
+            type="search"
+            id="filter"
+            autocomplete="off"
+            placeholder="Enter a name"
+        /></label>
+        <div class="row">
+          <strong id="count" role="status"></strong
+          ><button id="toggle" aria-expanded="false" aria-controls="map">
+            Show map
+          </button>
+        </div>
+        <div hidden id="map" role="region" aria-label="Restaurant map"></div>
+        <p id="mapNote" role="status"></p>
+        <ol id="list"></ol>
+        <button hidden id="more">Show more restaurants</button>
+      </section>
+      <p class="note">
+        Participation and EBT terminal availability can change. Check with the
+        restaurant before you go.
+      </p>
+      <details>
+        <summary>Where do listings come from?</summary>
+        <p>
+          Only California locations classified as “Restaurant Meals Program” in
+          the
+          <a
+            href="https://www.arcgis.com/home/item.html?id=8b260f9a10b0459aa441ad8588c2251c"
+            >USDA retailer feed</a
+          >
+          appear here. California’s spreadsheet can’t be checked live from this
+          site.
+          <a href="https://www.ebt.ca.gov/locator/index.html#/locator.page"
+            >Check the California EBT locator</a
+          >.
+        </p>
+        <p>
+          Names may be shortened from a listing. A storefront suggestion from
+          OpenStreetMap is an estimate. It cannot establish participation.
+        </p>
+      </details>
+      <details>
+        <summary>Location and privacy</summary>
+        <p>
+          Bulldog Labs collects no personal data. GPS is optional. Searches send
+          addresses to Photon or ZIP codes to Zippopotam.us and a search area to
+          USDA’s ArcGIS service. A storefront check sends a restaurant address
+          to Photon. Opening the map requests area tiles from OpenStreetMap.
+          Directions open Google Maps with the destination. These services and
+          the web host receive normal web requests, including your IP address.
+        </p>
+        <p>
+          Only the app shell is saved for offline use. Listings require a
+          connection. Address and map data ©
+          <a href="https://www.openstreetmap.org/copyright"
+            >OpenStreetMap contributors</a
+          >.
+        </p>
+      </details>
+      <details>
+        <summary>Add to home screen</summary>
+        <p>
+          On iPhone, open in Safari, tap Share, then Add to Home Screen. On
+          Android, open Chrome’s menu and choose Add to Home screen or Install
+          app.
+        </p>
+      </details>
+    </main>
+    <footer>
+      <img
+        src="colophon-paw-transparent.png"
+        width="232"
+        alt="Bulldog Labs. Design for agency, not for Agencies."
+      />
+    </footer>
+  </body>
+</html>
